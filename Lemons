@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Lemons!</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #fff8d6;
+            padding: 20px;
+            margin: 0;
+        }
+        .stand {
+            border: 2px solid #f4c542;
+            padding: 15px;
+            width: 100%;
+            max-width: 350px;
+            background: #fff3b0;
+            margin-top: 20px;
+            border-radius: 10px;
+        }
+        button {
+            padding: 12px;
+            margin-top: 10px;
+            width: 100%;
+            font-size: 16px;
+            border-radius: 8px;
+            border: none;
+            background: #f4c542;
+        }
+        button:active {
+            transform: scale(0.98);
+        }
+        .disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+<h1>🍋 Lemons!</h1>
+<h2>Money: $<span id="money">1</span></h2>
+
+<button id="buyStandBtn">Buy Lemon Stand ($1)</button>
+
+<div id="standContainer"></div>
+
+<script>
+let money = 1;
+let hasStand = false;
+
+let stand = {
+    cost: 1,
+    moneyPerCycle: 1,
+    baseTime: 1000,
+    currentTime: 1000,
+    working: false,
+    manager: false,
+    managerCost: 50,
+    upgradeMoneyCost: 10,
+    upgradeSpeedCost: 20
+};
+
+function updateMoney() {
+    document.getElementById("money").innerText = money.toFixed(0);
+}
+
+function tryBuy(cost) {
+    if (money >= cost) {
+        money -= cost;
+        updateMoney();
+        return true;
+    }
+    return false;
+}
+
+document.getElementById("buyStandBtn").onclick = () => {
+    if (tryBuy(stand.cost)) {
+        hasStand = true;
+        document.getElementById("buyStandBtn").style.display = "none";
+        createStandUI();
+    }
+};
+
+function createStandUI() {
+    let container = document.getElementById("standContainer");
+
+    container.innerHTML = `
+        <div class="stand">
+            <h3>🍋 Lemon Stand</h3>
+            <p>Money per cycle: <span id="mpc">${stand.moneyPerCycle}</span></p>
+            <p>Speed: <span id="spd">${(stand.currentTime / 1000).toFixed(2)}s</span></p>
+
+            <button id="workBtn">Work Stand</button>
+
+            <button id="upgradeMoneyBtn">Upgrade Money (+1) — $${stand.upgradeMoneyCost}</button>
+            <button id="upgradeSpeedBtn">Upgrade Speed (10% faster) — $${stand.upgradeSpeedCost}</button>
+
+            <button id="managerBtn">Hire Manager — $${stand.managerCost}</button>
+        </div>
+    `;
+
+    document.getElementById("workBtn").onclick = workStand;
+    document.getElementById("upgradeMoneyBtn").onclick = upgradeMoney;
+    document.getElementById("upgradeSpeedBtn").onclick = upgradeSpeed;
+    document.getElementById("managerBtn").onclick = hireManager;
+}
+
+function workStand() {
+    if (stand.working) return;
+
+    stand.working = true;
+    document.getElementById("workBtn").classList.add("disabled");
+
+    setTimeout(() => {
+        money += stand.moneyPerCycle;
+        updateMoney();
+        stand.working = false;
+        document.getElementById("workBtn").classList.remove("disabled");
+    }, stand.currentTime);
+}
+
+function upgradeMoney() {
+    if (tryBuy(stand.upgradeMoneyCost)) {
+        stand.moneyPerCycle += 1;
+        stand.upgradeMoneyCost = Math.floor(stand.upgradeMoneyCost * 1.5);
+        document.getElementById("mpc").innerText = stand.moneyPerCycle;
+        document.getElementById("upgradeMoneyBtn").innerText =
+            `Upgrade Money (+1) — $${stand.upgradeMoneyCost}`;
+    }
+}
+
+function upgradeSpeed() {
+    if (tryBuy(stand.upgradeSpeedCost)) {
+        stand.currentTime *= 0.9;
+        stand.upgradeSpeedCost = Math.floor(stand.upgradeSpeedCost * 1.5);
+        document.getElementById("spd").innerText = (stand.currentTime / 1000).toFixed(2) + "s";
+        document.getElementById("upgradeSpeedBtn").innerText =
+            `Upgrade Speed (10% faster) — $${stand.upgradeSpeedCost}`;
+    }
+}
+
+function hireManager() {
+    if (stand.manager) return;
+
+    if (tryBuy(stand.managerCost)) {
+        stand.manager = true;
+        document.getElementById("managerBtn").classList.add("disabled");
+        autoRun();
+    }
+}
+
+function autoRun() {
+    setInterval(() => {
+        if (!stand.working) {
+            workStand();
+        }
+    }, 100);
+}
+</script>
+
+</body>
+</html>

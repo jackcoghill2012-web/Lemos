@@ -40,6 +40,34 @@
 </head>
 <body>
 
+<!-- ADMIN COGWHEEL -->
+<div style="position: fixed; top: 10px; right: 10px;">
+    <button id="adminCog" style="background:none; border:none; font-size:30px;">⚙️</button>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="adminPanel" style="
+    display:none;
+    position: fixed;
+    top: 50px;
+    right: 10px;
+    width: 250px;
+    background: #fff3b0;
+    border: 2px solid #f4c542;
+    padding: 15px;
+    border-radius: 10px;
+">
+    <h3>Admin Panel</h3>
+
+    <label>Add Money:</label>
+    <input id="adminMoneyInput" type="number" style="width:100%; padding:5px;">
+    <button id="adminAddMoneyBtn">Add Money</button>
+
+    <label>Add Investors:</label>
+    <input id="adminInvestorInput" type="number" style="width:100%; padding:5px;">
+    <button id="adminAddInvestorBtn">Add Investors</button>
+</div>
+
 <h1>🍋 Lemons!</h1>
 <h2>Money: $<span id="money">1</span></h2>
 <h3 id="investorDisplay">Investors: 0 (+0% bonus)</h3>
@@ -85,7 +113,6 @@ let depot = {
 function updateMoney() {
     document.getElementById("money").innerText = money.toFixed(0);
 
-    // Unlock Depot
     if (money >= depot.cost && !document.getElementById("depotBtn") && !hasDepot) {
         let btn = document.createElement("button");
         btn.id = "depotBtn";
@@ -94,7 +121,6 @@ function updateMoney() {
         document.getElementById("unlockButtons").appendChild(btn);
     }
 
-    // Unlock Investors
     if (money >= 10000 && !document.getElementById("investorBtn")) {
         let btn = document.createElement("button");
         btn.id = "investorBtn";
@@ -313,6 +339,32 @@ function resetGame() {
 
     updateMoney();
 }
+
+/* ---------------- ADMIN PANEL ---------------- */
+
+document.getElementById("adminCog").onclick = () => {
+    let panel = document.getElementById("adminPanel");
+    panel.style.display = (panel.style.display === "none") ? "block" : "none";
+};
+
+document.getElementById("adminAddMoneyBtn").onclick = () => {
+    let amount = parseFloat(document.getElementById("adminMoneyInput").value);
+    if (!isNaN(amount) && amount > 0) {
+        money += amount;
+        updateMoney();
+    }
+};
+
+document.getElementById("adminAddInvestorBtn").onclick = () => {
+    let amount = parseFloat(document.getElementById("adminInvestorInput").value);
+    if (!isNaN(amount) && amount > 0) {
+        investors += amount;
+        investorBonus = 1 + investors * 0.01;
+
+        document.getElementById("investorDisplay").innerText =
+            `Investors: ${investors} (+${(investors).toFixed(0)}% bonus)`;
+    }
+};
 </script>
 
 </body>

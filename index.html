@@ -42,14 +42,21 @@
 
 <h1>🍋 Lemons!</h1>
 <h2>Money: $<span id="money">1</span></h2>
+<h3 id="investorDisplay">Investors: 0 (+0% bonus)</h3>
 
 <button id="buyStandBtn">Buy Lemon Stand ($1)</button>
 
 <div id="standContainer"></div>
+<div id="depotContainer"></div>
+<div id="unlockButtons"></div>
 
 <script>
 let money = 1;
+let investors = 0;
+let investorBonus = 1;
+
 let hasStand = false;
+let hasDepot = false;
 
 let stand = {
     cost: 1,
@@ -63,8 +70,38 @@ let stand = {
     upgradeSpeedCost: 20
 };
 
+let depot = {
+    cost: 1000,
+    moneyPerCycle: 5,
+    baseTime: 1000,
+    currentTime: 1000,
+    working: false,
+    manager: false,
+    managerCost: 500,
+    upgradeMoneyCost: 100,
+    upgradeSpeedCost: 200
+};
+
 function updateMoney() {
     document.getElementById("money").innerText = money.toFixed(0);
+
+    // Unlock Depot
+    if (money >= depot.cost && !document.getElementById("depotBtn") && !hasDepot) {
+        let btn = document.createElement("button");
+        btn.id = "depotBtn";
+        btn.innerText = `Buy Lemon Depot ($${depot.cost})`;
+        btn.onclick = buyDepot;
+        document.getElementById("unlockButtons").appendChild(btn);
+    }
+
+    // Unlock Investors
+    if (money >= 10000 && !document.getElementById("investorBtn")) {
+        let btn = document.createElement("button");
+        btn.id = "investorBtn";
+        btn.innerText = "Sell to Investors ($10000)";
+        btn.onclick = sellToInvestors;
+        document.getElementById("unlockButtons").appendChild(btn);
+    }
 }
 
 function tryBuy(cost) {
@@ -115,7 +152,7 @@ function workStand() {
     document.getElementById("workBtn").classList.add("disabled");
 
     setTimeout(() => {
-        money += stand.moneyPerCycle;
+        money += stand.moneyPerCycle * investorBonus;
         updateMoney();
         stand.working = false;
         document.getElementById("workBtn").classList.remove("disabled");
@@ -148,16 +185,133 @@ function hireManager() {
     if (tryBuy(stand.managerCost)) {
         stand.manager = true;
         document.getElementById("managerBtn").classList.add("disabled");
-        autoRun();
+        autoRunStand();
     }
 }
 
-function autoRun() {
+function autoRunStand() {
     setInterval(() => {
         if (!stand.working) {
             workStand();
         }
     }, 100);
+}
+
+/* ---------------- DEPOT ---------------- */
+
+function buyDepot() {
+    if (tryBuy(depot.cost)) {
+        hasDepot = true;
+        document.getElementById("depotBtn").style.display = "none";
+        createDepotUI();
+    }
+}
+
+function createDepotUI() {
+    let container = document.getElementById("depotContainer");
+
+    container.innerHTML = `
+        <div class="stand">
+            <h3>🏭 Lemon Depot</h3>
+            <p>Money per cycle: <span id="depotMPC">${depot.moneyPerCycle}</span></p>
+            <p>Speed: <span id="depotSPD">${(depot.currentTime / 1000).toFixed(2)}s</span></p>
+
+            <button id="depotWorkBtn">Run Depot</button>
+            <button id="depotUpgradeMoneyBtn">Upgrade Money (+5) — $${depot.upgradeMoneyCost}</button>
+            <button id="depotUpgradeSpeedBtn">Upgrade Speed (15% faster) — $${depot.upgradeSpeedCost}</button>
+        </div>
+    `;
+
+    document.getElementById("depotWorkBtn").onclick = workDepot;
+    document.getElementById("depotUpgradeMoneyBtn").onclick = upgradeDepotMoney;
+    document.getElementById("depotUpgradeSpeedBtn").onclick = upgradeDepotSpeed;
+}
+
+function workDepot() {
+    if (depot.working) return;
+
+    depot.working = true;
+    document.getElementById("depotWorkBtn").classList.add("disabled");
+
+    setTimeout(() => {
+        money += depot.moneyPerCycle * investorBonus;
+        updateMoney();
+        depot.working = false;
+        document.getElementById("depotWorkBtn").classList.remove("disabled");
+    }, depot.currentTime);
+}
+
+function upgradeDepotMoney() {
+    if (tryBuy(depot.upgradeMoneyCost)) {
+        depot.moneyPerCycle += 5;
+        depot.upgradeMoneyCost = Math.floor(depot.upgradeMoneyCost * 1.5);
+        document.getElementById("depotMPC").innerText = depot.moneyPerCycle;
+        document.getElementById("depotUpgradeMoneyBtn").innerText =
+            `Upgrade Money (+5) — $${depot.upgradeMoneyCost}`;
+    }
+}
+
+function upgradeDepotSpeed() {
+    if (tryBuy(depot.upgradeSpeedCost)) {
+        depot.currentTime *= 0.85;
+        depot.upgradeSpeedCost = Math.floor(depot.upgradeSpeedCost * 1.5);
+        document.getElementById("depotSPD").innerText = (depot.currentTime / 1000).toFixed(2) + "s";
+        document.getElementById("depotUpgradeSpeedBtn").innerText =
+            `Upgrade Speed (15% faster) — $${depot.upgradeSpeedCost}`;
+    }
+}
+
+/* ---------------- INVESTORS ---------------- */
+
+function sellToInvestors() {
+    if (money >= 10000) {
+        let gained = Math.floor(money / 1000);
+        investors += gained;
+        investorBonus = 1 + investors * 0.01;
+
+        resetGame();
+    }
+}
+
+function resetGame() {
+    money = 1;
+    hasStand = false;
+    hasDepot = false;
+
+    stand = {
+        cost: 1,
+        moneyPerCycle: 1,
+        baseTime: 1000,
+        currentTime: 1000,
+        working: false,
+        manager: false,
+        managerCost: 50,
+        upgradeMoneyCost: 10,
+        upgradeSpeedCost: 20
+    };
+
+    depot = {
+        cost: 1000,
+        moneyPerCycle: 5,
+        baseTime: 1000,
+        currentTime: 1000,
+        working: false,
+        manager: false,
+        managerCost: 500,
+        upgradeMoneyCost: 100,
+        upgradeSpeedCost: 200
+    };
+
+    document.getElementById("standContainer").innerHTML = "";
+    document.getElementById("depotContainer").innerHTML = "";
+    document.getElementById("unlockButtons").innerHTML = "";
+
+    document.getElementById("buyStandBtn").style.display = "block";
+
+    document.getElementById("investorDisplay").innerText =
+        `Investors: ${investors} (+${(investors).toFixed(0)}% bonus)`;
+
+    updateMoney();
 }
 </script>
 
